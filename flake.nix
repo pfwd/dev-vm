@@ -25,14 +25,41 @@
       };
 
       # Claude Code moves faster than a stable release; new plugin and settings
-      # formats from other machines need a current version.
+      # formats from other machines need a current version. Both the CLI and the
+      # extension's bundled copy run Anthropic's binary unmodified through nix-ld
+      # (modules/base.nix): the patched build segfaults at startup on kernel 6.12,
+      # which Rosetta needs.
       latestTools = {
         nixpkgs.overlays = [
           (final: prev: {
-            claude-code = unstable.claude-code;
+            claude-code = final.stdenvNoCC.mkDerivation {
+              pname = "claude-code";
+              inherit (unstable.claude-code) version src meta;
+              nativeBuildInputs = [ final.zstd final.makeWrapper ];
+              dontUnpack = true;
+              dontFixup = true;
+              installPhase = ''
+                runHook preInstall
+                mkdir -p $out/libexec $out/bin
+                zstd -dq $src -o $out/libexec/claude
+                chmod +x $out/libexec/claude
+                # Same environment as the nixpkgs package.
+                makeWrapper $out/libexec/claude $out/bin/claude \
+                  --set DISABLE_AUTOUPDATER 1 \
+                  --set-default FORCE_AUTOUPDATE_PLUGINS 1 \
+                  --set DISABLE_INSTALLATION_CHECKS 1 \
+                  --set USE_BUILTIN_RIPGREP 0 \
+                  --set-default CLAUDE_CODE_CERT_STORE system \
+                  --prefix LD_LIBRARY_PATH : ${lib.makeLibraryPath [ final.alsa-lib ]} \
+                  --prefix PATH : ${lib.makeBinPath (with final; [ socat bubblewrap ripgrep procps ])}
+                runHook postInstall
+              '';
+            };
             vscode-extensions = prev.vscode-extensions // {
               anthropic = prev.vscode-extensions.anthropic // {
-                claude-code = unstable.vscode-extensions.anthropic.claude-code;
+                claude-code = unstable.vscode-extensions.anthropic.claude-code.overrideAttrs {
+                  dontAutoPatchelf = true;
+                };
               };
             };
           })
