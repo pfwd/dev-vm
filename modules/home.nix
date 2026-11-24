@@ -100,6 +100,18 @@ in
               args.text = "\\\r\n";
               when = "terminalFocus";
             }
+            # With Parallels mapping Cmd+C/V to Ctrl+C/V, the terminal copies and pastes like
+            # macOS: Ctrl+C copies a selection (and still interrupts when nothing is selected).
+            {
+              key = "ctrl+v";
+              command = "workbench.action.terminal.paste";
+              when = "terminalFocus";
+            }
+            {
+              key = "ctrl+c";
+              command = "workbench.action.terminal.copySelection";
+              when = "terminalFocus && terminalTextSelected";
+            }
           ];
           userSettings = {
             "claudeCode.preferredLocation" = "panel";

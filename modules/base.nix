@@ -35,7 +35,11 @@ in
     libraries = with pkgs; [ stdenv.cc.cc.lib zlib icu openssl ];
   };
 
-  systemd.tmpfiles.rules = [ "d /home/${cfg.user.name}/code 0755 ${cfg.user.name} users -" ];
+  systemd.tmpfiles.rules = [
+    "d /home/${cfg.user.name}/code 0755 ${cfg.user.name} users -"
+    # NixOS only provides /bin/sh; Makefiles and scripts often hard-code /bin/bash.
+    "L+ /bin/bash - - - - ${pkgs.bashInteractive}/bin/bash"
+  ];
 
   services.openssh = {
     enable = true;
