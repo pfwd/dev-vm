@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Run from the Mac. Installs the client's VM if it doesn't exist, otherwise applies the current config.
 # Usage: ./scripts/vm.sh <generic|client-name>
-# Optional: DEV_VM_NAME, DEV_VM_CPUS, DEV_VM_MEMORY_MB, DEV_VM_DISK_MB (sizes apply to new VMs only)
+# Optional: DEV_VM_NAME, DEV_VM_CPUS, DEV_VM_MEMORY_MB, DEV_VM_DISK_MB (sizes apply to new VMs only;
+# the same can be set per VM in client.env as VM_NAME, VM_CPUS, VM_MEMORY_MB, VM_DISK_MB).
 # New VMs are encrypted with Parallels (prlctl encrypt); set DEV_VM_ENCRYPT=0 to skip.
 set -euo pipefail
 
@@ -13,9 +14,12 @@ client_env="$client_dir/client.env"
 env_value() { if [ -f "$client_env" ]; then sed -n "s/^$1=//p" "$client_env" | tail -1; fi; }
 vm="${DEV_VM_NAME:-$(env_value VM_NAME)}"
 vm="${vm:-dev-$client}"
-cpus="${DEV_VM_CPUS:-6}"
-memory="${DEV_VM_MEMORY_MB:-24576}"
-disk="${DEV_VM_DISK_MB:-131072}"
+cpus="${DEV_VM_CPUS:-$(env_value VM_CPUS)}"
+cpus="${cpus:-6}"
+memory="${DEV_VM_MEMORY_MB:-$(env_value VM_MEMORY_MB)}"
+memory="${memory:-24576}"
+disk="${DEV_VM_DISK_MB:-$(env_value VM_DISK_MB)}"
+disk="${disk:-131072}"
 cache="$root/.cache"
 leases=/Library/Preferences/Parallels/parallels_dhcp_leases
 
@@ -53,6 +57,7 @@ if [ -f "$client_env" ]; then
     esac
   done
   echo "$vm" | grep -Eq '^[A-Za-z0-9._-]+$' || die "Invalid VM_NAME: $vm"
+  for n in "$cpus" "$memory" "$disk"; do echo "$n" | grep -Eq '^[0-9]+$' || die "VM_CPUS, VM_MEMORY_MB and VM_DISK_MB must be numbers."; done
 fi
 
 in_nix() {
