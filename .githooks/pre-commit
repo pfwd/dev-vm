@@ -1,0 +1,40 @@
+#!/usr/bin/env bash
+# Blocks a commit whose staged changes mention a client or your private details, taken from
+# ~/.config/dev-vm (client folder names, client.env identities and repos, the email
+# addresses in defaults.nix) and your Mac username. Enable once per clone: git config core.hooksPath .githooks
+set -euo pipefail
+
+private="$HOME/.config/dev-vm"
+terms=("$USER")
+
+for dir in "$private"/clients/*/; do
+  [ -d "$dir" ] && terms+=("$(basename "$dir")")
+done
+for env in "$private"/clients/*/client.env; do
+  [ -f "$env" ] || continue
+  while IFS='=' read -r key value || [ -n "$key" ]; do
+    case "$key" in
+      VM_NAME|GIT_NAME|GIT_EMAIL|GIT_KEY_ACCOUNT) [ -n "$value" ] && terms+=("$value") ;;
+      GIT_REPOS) for repo in $value; do terms+=("$repo"); done ;;
+    esac
+  done < "$env"
+done
+if [ -f "$private/defaults.nix" ]; then
+  while read -r email; do terms+=("$email"); done \
+    < <(grep -oE '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]+' "$private/defaults.nix" | sort -u)
+fi
+[ ${#terms[@]} -eq 0 ] && exit 0
+
+staged="$(git diff --cached --name-only; git diff --cached -U0 --no-color | grep '^+' || true)"
+found=0
+for term in "${terms[@]}"; do
+  [ ${#term} -ge 3 ] || continue
+  if printf '%s\n' "$staged" | grep -qiF -- "$term"; then
+    echo "pre-commit: staged changes mention private term '$term'." >&2
+    found=1
+  fi
+done
+if [ "$found" = 1 ]; then
+  echo "Commit blocked. Move client details to ~/.config/dev-vm, or use --no-verify if it's a false match." >&2
+  exit 1
+fi

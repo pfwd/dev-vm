@@ -1,0 +1,11 @@
+result
+result-*
+.direnv/
+*.iso
+.cache/
+*.env
+
+# Private config is kept in ~/.config/dev-vm; only the template belongs here.
+local/
+clients/*
+!clients/_template/
