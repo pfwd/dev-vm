@@ -8,5 +8,6 @@
     ./languages.nix
     ./apps.nix
     ./home.nix
+    ./git.nix
   ];
 }

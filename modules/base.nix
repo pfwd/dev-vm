@@ -59,7 +59,6 @@ in
     curl
     dive
     fd
-    gh
     git
     gnumake
     gource

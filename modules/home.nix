@@ -23,17 +23,6 @@ in
     users.${cfg.user.name} = { lib, ... }: {
       home.stateVersion = "26.05";
 
-      programs.git = {
-        enable = true;
-        # Written by scripts/provision.sh from the private client env file.
-        includes = [{ path = "~/.config/git/client.inc"; }];
-        settings = {
-          user = lib.filterAttrs (_: value: value != "") { inherit (cfg.git) name email; };
-          init.defaultBranch = "main";
-          pull.rebase = true;
-        };
-      };
-
       programs.zsh = {
         enable = true;
         autosuggestion.enable = true;
