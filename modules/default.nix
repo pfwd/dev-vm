@@ -9,5 +9,6 @@
     ./apps.nix
     ./home.nix
     ./git.nix
+    ./vscode.nix
   ];
 }
