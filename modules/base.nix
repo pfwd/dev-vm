@@ -75,6 +75,7 @@ in
     minikube
     mkcert
     nghttp2
+    openssl
     pandoc
     restic
     ripgrep
