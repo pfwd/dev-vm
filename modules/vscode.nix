@@ -16,6 +16,11 @@ in
 {
   home-manager.users.${cfg.user.name}.programs.vscode = {
     enable = true;
+    # Draw in software rather than through the VM's virgl GPU. virgl forwards every
+    # frame to the Mac's GPU, which at Retina resolution made typing lag by about
+    # half a second; software rendering on the VM's CPUs keeps up.
+    # Same as "disable-hardware-acceleration" in VS Code's argv.json.
+    package = pkgs.vscode.override { commandLineArgs = "--disable-gpu"; };
     profiles.default = {
       extensions = map extension (lib.unique (enabledExtensions ++ cfg.vscode.extensions));
       keybindings = [
