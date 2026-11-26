@@ -62,6 +62,8 @@
                 };
               };
             };
+            # Pre-1.0 and changing quickly; stable lags well behind.
+            inherit (unstable) gh-stack;
           })
         ];
       };
