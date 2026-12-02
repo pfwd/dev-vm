@@ -3,6 +3,8 @@
   boot.loader.systemd-boot.enable = true;
   boot.loader.efi.canTouchEfiVariables = false;
 
+  # Also keeps the clock in step with the Mac (prltoolsd), so timesyncd stays off and
+  # timedatectl reports "not synchronized"; adding NTP would fight it.
   hardware.parallels.enable = true;
   hardware.graphics.enable = true;
 
