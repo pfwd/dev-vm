@@ -16,6 +16,20 @@ in
   networking.hostName = "dev-${cfg.client}";
   networking.networkmanager.enable = true;
 
+  # Announces the VM to the Mac as <hostName>.local, whatever IP it gets, so client.env
+  # can set VM_HOST to a name that doesn't change. Only on the VM's own network adapter,
+  # so Docker bridge addresses aren't announced; IPv4 only, the address the scripts use.
+  services.avahi = {
+    enable = true;
+    nssmdns4 = true;
+    ipv6 = false;
+    allowInterfaces = [ "enp0s5" ];
+    publish = {
+      enable = true;
+      addresses = true;
+    };
+  };
+
   time.timeZone = "Europe/London";
   i18n.defaultLocale = "en_GB.UTF-8";
   console.useXkbConfig = true;

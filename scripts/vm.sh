@@ -21,12 +21,11 @@ memory="${memory:-24576}"
 disk="${DEV_VM_DISK_MB:-$(env_value VM_DISK_MB)}"
 disk="${disk:-131072}"
 cache="$root/.cache"
-leases=/Library/Preferences/Parallels/parallels_dhcp_leases
 
 die() { echo "Error: $*" >&2; exit 1; }
 log() { echo "==> $*"; }
 
-for tool in prlctl docker ssh tar shasum; do
+for tool in prlctl docker ssh tar shasum nc; do
   command -v "$tool" >/dev/null || die "$tool is not installed."
 done
 docker info >/dev/null 2>&1 || die "Docker is not running."
@@ -57,6 +56,8 @@ if [ -f "$client_env" ]; then
     esac
   done
   echo "$vm" | grep -Eq '^[A-Za-z0-9._-]+$' || die "Invalid VM_NAME: $vm"
+  host="$(env_value VM_HOST)"
+  [ -z "$host" ] || echo "$host" | grep -Eq '^[A-Za-z0-9.:-]+$' || die "Invalid VM_HOST: $host"
   for n in "$cpus" "$memory" "$disk"; do echo "$n" | grep -Eq '^[0-9]+$' || die "VM_CPUS, VM_MEMORY_MB and VM_DISK_MB must be numbers."; done
 fi
 
@@ -112,11 +113,8 @@ ensure_running() {
   esac
 }
 
-vm_ip() {
-  local mac
-  mac="$(prlctl list -i "$vm" | sed -n 's/.*net0.*mac=\([0-9A-Fa-f]*\).*/\1/p' | tr 'A-F' 'a-f')"
-  awk -F'[=",]' -v mac="$mac" '$5 == mac { print $3, $1 }' "$leases" | sort -n | tail -1 | cut -d' ' -f2
-}
+# shellcheck source=scripts/vm-address.sh
+. "$root/scripts/vm-address.sh"
 
 ssh_opts() {
   if [ "$1" = root ]; then
@@ -131,9 +129,11 @@ wait_ssh() {
   local i
   log "Waiting for SSH as $1..."
   for i in $(seq 1 100); do
-    ip="$(vm_ip)"
+    # The installer ISO doesn't announce VM_HOST, so root uses the leased IP.
+    if [ "$1" = root ]; then ip="$(lease_ip)"; else ip="$(vm_address)"; fi
     # shellcheck disable=SC2046
     if [ -n "$ip" ] && ssh $(ssh_opts "$1") -o BatchMode=yes -o ConnectTimeout=3 "$1@$ip" true 2>/dev/null; then
+      [ "$1" = root ] || note_fallback "$ip"
       return
     fi
     sleep 3

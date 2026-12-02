@@ -14,7 +14,7 @@ for env in "$private"/clients/*/client.env; do
   [ -f "$env" ] || continue
   while IFS='=' read -r key value || [ -n "$key" ]; do
     case "$key" in
-      VM_NAME|GIT_NAME|GIT_EMAIL|GIT_KEY_ACCOUNT) [ -n "$value" ] && terms+=("$value") ;;
+      VM_NAME|VM_HOST|GIT_NAME|GIT_EMAIL|GIT_KEY_ACCOUNT) [ -n "$value" ] && terms+=("$value") ;;
       GIT_REPOS) for repo in $value; do terms+=("$repo"); done ;;
     esac
   done < "$env"
