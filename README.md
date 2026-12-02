@@ -55,4 +55,21 @@ Edit the repo or the client's `default.nix`, then run `./scripts/vm.sh <client>`
 It asks for the VM's encryption password when it needs to start the VM, and for the VM
 user's password for `sudo`.
 
+## Reaching a VM
+
+Each VM announces itself over mDNS as `dev-<client>.local` (its hostname), so the Mac can
+reach it by that name whatever IP it gets: `ssh <user>@dev-acme.local`. Set `VM_HOST` in
+`client.env` to that name, or to a fixed IP, and the scripts use it. Without it, or while
+it doesn't answer, they fall back to the IP in Parallels' DHCP leases.
+
+To switch an existing VM over to `VM_HOST`:
+
+1. Apply the current config with `./scripts/vm.sh <client>`. This switches the running
+   system without a reboot and starts the mDNS service.
+2. Check that the Mac can reach the VM by name: `nc -z dev-<client>.local 22`.
+3. Add `VM_HOST=dev-<client>.local` to `~/.config/dev-vm/clients/<client>/client.env`.
+
+If `VM_HOST` stops answering, the scripts print a note and use the leased IP, so a wrong
+or stale value never blocks them.
+
 `./scripts/vm.sh generic` builds a VM with no client config.

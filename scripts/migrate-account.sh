@@ -13,7 +13,6 @@ home_only=false
 root="$(cd "$(dirname "$0")/.." && pwd)"
 client_env="$HOME/.config/dev-vm/clients/$client/client.env"
 user="${DEV_VM_USER:-peter}"
-leases=/Library/Preferences/Parallels/parallels_dhcp_leases
 
 die() { echo "Error: $*" >&2; exit 1; }
 log() { echo "==> $*"; }
@@ -27,9 +26,11 @@ home_dirs="$(env_value MIGRATE_HOME_DIRS)"
 echo "$account" | grep -Eq '^[a-z0-9._-]+$' || die "$client_env needs a valid GIT_KEY_ACCOUNT."
 [ "$(prlctl list "$vm" -o status --no-header | tr -d ' ')" = running ] || die "$vm is not running."
 
-mac="$(prlctl list -i "$vm" | sed -n 's/.*net0.*mac=\([0-9A-Fa-f]*\).*/\1/p' | tr 'A-F' 'a-f')"
-ip="$(awk -F'[=",]' -v mac="$mac" '$5 == mac { print $3, $1 }' "$leases" | sort -n | tail -1 | cut -d' ' -f2)"
-[ -n "$ip" ] || die "Could not find the IP address of $vm."
+# shellcheck source=scripts/vm-address.sh
+. "$root/scripts/vm-address.sh"
+ip="$(vm_address)"
+[ -n "$ip" ] || die "Could not find the address of $vm (set VM_HOST in $client_env)."
+note_fallback "$ip"
 ssh_opts=(-o "StrictHostKeyChecking=accept-new" -o "UserKnownHostsFile=$root/.cache/known_hosts-$vm" -o LogLevel=ERROR)
 
 src="/Users/$account/code/$repo"
