@@ -81,6 +81,7 @@ in
     ripgrep
     s3cmd
     subversion
+    (texliveSmall.withPackages (ps: [ ps.lualatex-math ]))
     tmux
     tree
     unzip
